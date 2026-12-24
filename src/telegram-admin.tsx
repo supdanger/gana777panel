@@ -61,10 +61,10 @@ export function TelegramAdmin({ demo }: { demo: boolean }) {
     setNotice(`${names[item.route]} guardado.`);
     await refresh();
   }
-  async function test(route: string) {
+  async function test(route: string, centinela = false) {
     if (demo || !supabase) return;
     setBusy(route); setError(''); setNotice('');
-    const { error: testError } = await supabase.functions.invoke('test-telegram-route', { body: { route } });
+    const { error: testError } = await supabase.functions.invoke('test-telegram-route', { body: { route, centinela } });
     setBusy(null);
     if (testError) setError('Telegram no recibió la prueba. Revisá el ID, que el bot esté en el grupo y que el token esté configurado en Supabase.');
     else setNotice(`Prueba enviada a ${names[route]}.`);
@@ -91,7 +91,7 @@ export function TelegramAdmin({ demo }: { demo: boolean }) {
         {route === 'deposits_all' && <p>Este grupo también recibe los premios de Ruleta pendientes de acreditar.</p>}
         <label>ID del grupo<input inputMode="numeric" autoComplete="off" value={item.chat_id ?? ''} placeholder="Ej.: -1001234567890" disabled={busy === route || demo} onChange={event => change(route, { chat_id: event.target.value })} /></label>
         <label className="telegram-route-toggle"><input type="checkbox" checked={item.enabled} disabled={busy === route || demo} onChange={event => change(route, { enabled: event.target.checked })} /> Enviar avisos a este grupo</label>
-        <div className="telegram-route-actions"><button type="button" disabled={busy === route || demo} onClick={() => void save(item)}>Guardar</button><button type="button" disabled={busy === route || demo || !item.chat_id || item.chat_id !== savedChatIds[route]} onClick={() => void test(route)}><Send size={15} /> Enviar prueba</button></div>
+        <div className="telegram-route-actions"><button type="button" disabled={busy === route || demo} onClick={() => void save(item)}>Guardar</button><button type="button" disabled={busy === route || demo || !item.chat_id || item.chat_id !== savedChatIds[route]} onClick={() => void test(route)}><Send size={15} /> Enviar prueba</button>{route === 'deposits_all' && <button type="button" disabled={!!busy || demo || !item.chat_id || item.chat_id !== savedChatIds[route]} onClick={() => void test(route, true)}>Probar placas de Centinela</button>}</div>
       </article>;
     })}</div>
     <section className="card telegram-history"><div className="telegram-history-heading"><h2>Últimos avisos</h2><button type="button" disabled={!!busy || demo} onClick={() => void refresh()}>Actualizar</button></div><p>Los fallidos se reintentan automáticamente. Revisá los que indiquen «Requiere revisión».</p>
