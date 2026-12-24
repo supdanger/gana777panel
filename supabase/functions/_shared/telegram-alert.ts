@@ -1,7 +1,7 @@
 export type TelegramAlert = {
   id: string;
   route: string;
-  event_type: 'deposit' | 'withdrawal' | 'shift_start' | 'shift_end' | 'wheel_prize';
+  event_type: 'deposit' | 'withdrawal' | 'shift_start' | 'shift_end' | 'wheel_prize' | 'wheel_check' | 'wheel_result';
   payload: Record<string, unknown>;
   attempts: number;
 };
@@ -52,7 +52,7 @@ export function telegramAlertText(alert: TelegramAlert, notice: TelegramNotice =
       field('🎁', 'Bono ganado', `<b>${amount(data.amount)}</b>`),
       field('🔖', 'Giro', label(String(data.spin_id ?? '').slice(0, 8))),
       '',
-      notice.wheelCredited ? 'Ya acreditado en Cargas.' : 'Tomá el premio en Cargas antes de acreditarlo.',
+      notice.wheelCredited ? 'Ya acreditado en Cargas.' : 'Esperá la confirmación de Centinela 777 antes de acreditar.',
     ].join('\n');
   }
   const lines = ['💰 <b>CARGA PENDIENTE</b>', '━━━━━━━━━━━━━━'];

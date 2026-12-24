@@ -1,3 +1,4 @@
+import { approved, checking } from '../_shared/wheel-review-images.ts';
 import { cors, HttpError, json, serverClient } from '../_shared/http.ts';
 import { cloudName, receiptViewUrl, storedReceipt } from '../_shared/cloudinary.ts';
 import { bonusPesos, receiptMedia, telegramAlertText, type TelegramAlert } from '../_shared/telegram-alert.ts';
@@ -53,9 +54,9 @@ Deno.serve(async request => {
             if (prepared.status === 'skip') status = 'skipped';
             else if (prepared.status === 'error') errorCode = prepared.code;
             else {
-              let delivery = await deliver(token, route.chat_id, prepared.text, prepared.file);
+              let delivery = await deliver(token, route.chat_id, prepared.text, prepared.file, Number(alert.payload.reply_id));
               if (!delivery.ok && prepared.file && prepared.fallbackText && alert.attempts >= 10) {
-                delivery = await deliver(token, route.chat_id, prepared.fallbackText, null);
+                delivery = await deliver(token, route.chat_id, prepared.fallbackText, null, Number(alert.payload.reply_id));
               }
               if (delivery.ok) { status = 'sent'; messageId = delivery.messageId; sent++; }
               else errorCode = delivery.errorCode;
@@ -83,6 +84,34 @@ Deno.serve(async request => {
 });
 
 async function prepareAlert(service: ReturnType<typeof serverClient>, alert: TelegramAlert): Promise<Prepared> {
+  if (alert.event_type === 'wheel_check' || alert.event_type === 'wheel_result') {
+    const { data, error } = await service.rpc('telegram_wheel_review', { p_spin: alert.payload.spin_id });
+    if (error) return { status: 'error', code: 'wheel_review_lookup' };
+    const ref = String(alert.payload.spin_id).slice(0, 8).replace(/[^a-f0-9]/gi, '');
+    const user = String(alert.payload.user_name ?? 'Jugador').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const header = `🎡 Giro #${ref} · ${user}`;
+    let file: ReceiptFile | null = null;
+    let message: string;
+    if (data?.status === 'credited') {
+      message = 'Premio ya acreditado en Cargas.';
+    } else if (!data || Number(data.amount) !== Number(alert.payload.amount)) {
+      message = '⚠️ Dejá el premio pendiente. No se pudo confirmar el giro y su importe.';
+    } else if (alert.event_type === 'wheel_check' || data.load_at) {
+      const reviewing = alert.event_type === 'wheel_check';
+      const format = (at: string) => new Date(at).toLocaleString('es-PY', { timeZone: 'America/Asuncion' });
+      const minutes = Math.floor((Date.parse(data.spin_at) - Date.parse(data.load_at)) / 60000);
+      message = reviewing ? 'Centinela 777 está verificando el premio. Esperá la confirmación acá.'
+        : `✅ Acreditá $${Number(data.amount).toLocaleString('es-PY')} a ${user}.
+Carga válida: ${format(data.load_at)}
+Giro: ${format(data.spin_at)} · Pasaron ${Math.floor(minutes / 60)} h ${minutes % 60} min.
+Podés proceder sin consultar al supervisor.`;
+      file = { bytes: Uint8Array.from(atob(reviewing ? checking : approved), c => c.charCodeAt(0)), mime: 'image/jpeg', field: 'photo', filename: 'centinela-777.jpg' };
+    } else {
+      message = '⚠️ Dejá el premio pendiente. No se pudo confirmar una carga válida y los plazos al momento del giro.';
+    }
+    const text = header + '\n' + message;
+    return { status: 'send', text, file, fallbackText: text };
+  }
   if (alert.event_type === 'deposit' || alert.event_type === 'withdrawal') return prepareOperation(service, alert);
   if (alert.event_type !== 'wheel_prize') return { status: 'send', text: telegramAlertText(alert), file: null, fallbackText: null };
   const { data: spin, error } = await service.from('wheel_spins')
@@ -165,18 +194,18 @@ async function receiptSource(
   return { status: 'missing' };
 }
 
-async function deliver(token: string, chatId: string, text: string, file: ReceiptFile | null): Promise<{ ok: boolean; messageId: number | null; errorCode: string }> {
+async function deliver(token: string, chatId: string, text: string, file: ReceiptFile | null, replyId: number): Promise<{ ok: boolean; messageId: number | null; errorCode: string }> {
   try {
     const response = file
       ? await fetch(`https://api.telegram.org/bot${token}/${file.field === 'photo' ? 'sendPhoto' : 'sendDocument'}`, {
         method: 'POST',
-        body: telegramFile(chatId, text, file),
+        body: telegramFile(chatId, text, file, replyId),
         signal: AbortSignal.timeout(20000),
       })
       : await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true }),
+        body: JSON.stringify({ reply_parameters: replyId ? { message_id: replyId, allow_sending_without_reply: true } : undefined, chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true }),
         signal: AbortSignal.timeout(8000),
       });
     if (!response.ok) return { ok: false, messageId: null, errorCode: `telegram_${response.status}` };
@@ -188,9 +217,10 @@ async function deliver(token: string, chatId: string, text: string, file: Receip
   }
 }
 
-function telegramFile(chatId: string, text: string, file: ReceiptFile): FormData {
+function telegramFile(chatId: string, text: string, file: ReceiptFile, replyId: number): FormData {
   const body = new FormData();
   body.set('chat_id', chatId);
+  if (replyId) body.set('reply_parameters', JSON.stringify({ message_id: replyId, allow_sending_without_reply: true }));
   body.set('caption', text);
   body.set('parse_mode', 'HTML');
   body.set(file.field, new Blob([file.bytes], { type: file.mime }), file.filename);

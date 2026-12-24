@@ -52,6 +52,6 @@ test('el premio de Ruleta informa el bono y la referencia del giro', () => {
   assert.match(pending, /Ana &lt;en juego&gt;/);
   assert.match(pending, /Bono ganado:<\/b> <b>\$2\.500<\/b>/);
   assert.match(pending, /Giro:<\/b> 12345678/);
-  assert.match(pending, /Tomá el premio en Cargas/);
+  assert.match(pending, /Esperá la confirmación de Centinela 777/);
   assert.match(telegramAlertText(alert, { wheelCredited: true }), /Ya acreditado en Cargas/);
 });
