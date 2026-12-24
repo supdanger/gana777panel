@@ -114,6 +114,14 @@ try {
   assert.ok(overview.players[0].goal_at);
   assert.ok(overview.players[0].next_spin_at);
   assert.equal((await row("select public.admin_wheel_overview(0, 'ready', '') as result")).result.total, 0);
+  await db.exec('reset role');
+  await migrate('123_wheel_load_age.sql');
+  await db.exec('delete from public.requests; delete from public.wheel_spins');
+  await deposit(150000, '2026-12-07T08:00:00Z', '2026-12-07T08:00:00Z');
+  await deposit(1000, '2026-12-07T20:00:00Z', '2026-12-07T20:01:00Z');
+  assert.match((await gate('2026-12-08T07:59:59Z')).message, /12 horas/);
+  assert.equal((await gate('2026-12-08T08:00:00Z')).message, null);
+  assert.ok((await row("select public.admin_wheel_overview() as result")).result);
   console.log('Reglas semanales, límites de 12 y 24 horas, y RPC de la ruleta verificados.');
 } finally {
   await db.close();

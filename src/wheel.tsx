@@ -24,7 +24,7 @@ const wheelVisibilityOptions = [
 const wheelVisibilityHelp: Record<WheelVisibility, string> = {
   off: 'La tarjeta de Ruleta está oculta en el Inicio.',
   coming_soon: 'La tarjeta dice «Próximamente» en el Inicio. Podés preparar los premios con los giros deshabilitados.',
-  active: 'El primer giro se habilita al juntar 150.000 fichas en cargas aprobadas, sin contar bonos, y una carga posterior hecha al menos 12 horas después, ya aprobada. Para volver a girar deben pasar 24 horas y se requiere una carga aprobada hecha al menos 12 horas después del último giro. La meta se reinicia los domingos a las 00:00, hora de Buenos Aires.',
+  active: 'El primer giro se habilita al juntar 150.000 fichas en cargas aprobadas, sin contar bonos, y una carga posterior hecha al menos 12 horas después, ya aprobada. Para volver a girar deben pasar 24 horas y se requiere una carga aprobada hecha al menos 12 horas después del último giro. La carga debe tener al menos 12 horas de antigüedad al girar. La meta se reinicia los domingos a las 00:00, hora de Buenos Aires.',
 };
 
 const defaultPrizes: WheelPrize[] = [
@@ -43,8 +43,8 @@ const wheelErrors = new Set([
   'La ruleta se habilita al cargar 100.000 fichas en la semana, sin contar bonos. El acumulado se reinicia cada domingo.',
   'La ruleta se habilita al cargar 150.000 fichas en la semana, sin contar bonos. El acumulado se reinicia cada domingo.',
   'Ya giraste. El próximo giro se habilita 24 horas después.',
-  'Para habilitar la ruleta, necesitás una carga aprobada que hayas hecho al menos 12 horas después de alcanzar las 150.000 fichas.',
-  'Para volver a girar, necesitás una carga aprobada que hayas hecho al menos 12 horas después de tu último giro.',
+  'Para habilitar la ruleta, necesitás una carga aprobada que hayas hecho al menos 12 horas después de alcanzar las 150.000 fichas. La carga debe tener al menos 12 horas de antigüedad al girar.',
+  'Para volver a girar, necesitás una carga aprobada que hayas hecho al menos 12 horas después de tu último giro. La carga debe tener al menos 12 horas de antigüedad al girar.',
   'La ruleta no tiene premios activos.',
   'La ruleta necesita al menos un premio.',
   'Cada premio necesita un monto entero.',
@@ -307,7 +307,7 @@ export function UserWheel({ demo, userId }: { demo: boolean; userId: string }) {
       <button type="button" className="wheel-spin" disabled={demo || spinning || !canSpin || !shown.length} onClick={() => void spin()}>
         {spinning ? 'Girando…' : modern && !canSpin && (wait || revealed != null) ? 'Giro utilizado' : 'Girar'}
       </button>
-      {!demo && wait && <p className="wheel-note">Para el próximo giro, hacé una carga al menos 12 horas después del último giro y esperá su aprobación.</p>}
+      {!demo && wait && <p className="wheel-note">Para el próximo giro, hacé una carga al menos 12 horas después del último giro y esperá su aprobación y que se cumplan 12 horas desde la carga.</p>}
       {demo && <p className="wheel-note">La vista previa no gira la ruleta.</p>}
     </div>
     {!!spins.length && <div className="wheel-history">

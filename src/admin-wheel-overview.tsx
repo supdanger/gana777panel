@@ -9,7 +9,7 @@ type Player = {
   user_id: string; user_name: string; approved: number; status: Status; activated: boolean;
   goal_at: string | null; last_load_at: string | null; last_load_approved_at: string | null;
   last_load_status: string | null; last_spin_at: string | null; next_spin_at: string | null;
-  last_valid_load: string | null; spin_count: number; prizes_won: number;
+  qualifying_load_at?: string | null; load_from?: string | null; spin_count: number; prizes_won: number;
 };
 type Overview = { week_start: string; as_of: string; enabled: boolean; summary: Summary; total: number; players: Player[] };
 const statuses: { key: Status; name: string; color: string }[] = [
@@ -23,6 +23,16 @@ const dateFormat = new Intl.DateTimeFormat('es-PY', { timeZone: 'America/Asuncio
 const date = (value: string | null) => value ? dateFormat.format(new Date(value)) : '—';
 const counts = new Intl.NumberFormat('es-PY');
 const emptySummary: Summary = { ready: 0, cooldown: 0, waiting_load: 0, progress: 0, off: 0, activated: 0, played: 0, spins: 0, credited_players: 0, credited_count: 0, credited_amount: 0 };
+
+function spinReason(player: Player) {
+  if (player.qualifying_load_at === undefined) return 'Detalle pendiente de actualización.';
+  if (player.status === 'off') return 'La ruleta está apagada o sin premios.';
+  if (player.status === 'progress') return `Faltan ${money(150000 - player.approved)} para alcanzar la meta semanal.`;
+  const reason = player.qualifying_load_at
+    ? `La carga aprobada del ${date(player.qualifying_load_at)} cumple ambas esperas de 12 horas.`
+    : `Se necesita una carga aprobada hecha desde el ${date(player.load_from ?? null)}, 12 horas después de ${player.last_spin_at ? 'su último giro' : 'alcanzar la meta'}. Deben pasar otras 12 horas desde esa carga.`;
+  return player.next_spin_at ? `${reason} La espera entre giros termina el ${date(player.next_spin_at)}.` : reason;
+}
 
 export function AdminWheelOverview({ demo }: { demo: boolean }) {
   const refreshVersion = useAdminRefreshVersion('home');
@@ -74,7 +84,7 @@ export function AdminWheelOverview({ demo }: { demo: boolean }) {
         {statuses.filter(item => item.key !== 'off' || summary.off > 0).map(item => <button type="button" className={status === item.key ? 'active' : ''} key={item.key} onClick={() => { setStatus(status === item.key ? 'all' : item.key); setPage(0); }} aria-pressed={status === item.key}><span>{item.name}</span><span className="admin-wheel-bar"><span style={{ width: `${total ? summary[item.key] / total * 100 : 0}%`, background: item.color }} /></span><strong>{counts.format(summary[item.key])}</strong></button>)}
       </div>
       <div className="admin-wheel-filters"><label>Buscar jugador<input value={search} onChange={event => setSearch(event.target.value)} placeholder="Usuario" maxLength={80} /></label><label>Estado<select value={status} onChange={event => { setStatus(event.target.value as Status | 'all'); setPage(0); }}><option value="all">Todos</option>{statuses.map(item => <option key={item.key} value={item.key}>{item.name}</option>)}</select></label></div>
-      <div className="admin-wheel-table-wrap"><table className="admin-wheel-table"><thead><tr><th>Jugador / estado</th><th>Cargas semanales</th><th>Última carga</th><th>Meta alcanzada</th><th>Último giro</th><th>Fin de espera</th><th>Giros / premios</th></tr></thead><tbody>{overview?.players.map(player => <tr key={player.user_id}><td><strong>{player.user_name}</strong><small style={{color: statuses.find(item => item.key === player.status)?.color}}>{statuses.find(item => item.key === player.status)?.name}</small></td><td>{money(player.approved)}</td><td>{date(player.last_load_at)}<small>{player.last_load_status === 'approved' ? `Aprobada ${date(player.last_load_approved_at)}` : player.last_load_status === 'pending' ? 'Pendiente' : player.last_load_status === 'rejected' ? 'Rechazada' : '—'}</small>{player.last_valid_load && <small>Última válida {date(player.last_valid_load)}</small>}</td><td>{date(player.goal_at)}</td><td>{date(player.last_spin_at)}</td><td>{date(player.next_spin_at)}</td><td>{player.spin_count} · {money(player.prizes_won)}</td></tr>)}</tbody></table>{!overview?.players.length && <p className="deposit-leaderboard-empty">{demo ? 'Vista previa sin actividad real.' : 'No hay jugadores para este filtro.'}</p>}</div>
+      <div className="admin-wheel-table-wrap"><table className="admin-wheel-table"><thead><tr><th>Jugador / estado</th><th>Motivo del próximo giro</th><th>Cargas semanales</th><th>Última carga</th><th>Meta alcanzada</th><th>Último giro</th><th>Fin de espera</th><th>Giros / premios</th></tr></thead><tbody>{overview?.players.map(player => <tr key={player.user_id}><td><strong>{player.user_name}</strong><small style={{color: statuses.find(item => item.key === player.status)?.color}}>{statuses.find(item => item.key === player.status)?.name}</small></td><td>{spinReason(player)}</td><td>{money(player.approved)}</td><td>{date(player.last_load_at)}<small>{player.last_load_status === 'approved' ? `Aprobada ${date(player.last_load_approved_at)}` : player.last_load_status === 'pending' ? 'Pendiente' : player.last_load_status === 'rejected' ? 'Rechazada' : '—'}</small><small>Última válida para este giro · {date(player.qualifying_load_at ?? null)}</small></td><td>{date(player.goal_at)}</td><td>{date(player.last_spin_at)}</td><td>{date(player.next_spin_at)}</td><td>{player.spin_count} · {money(player.prizes_won)}</td></tr>)}</tbody></table>{!overview?.players.length && <p className="deposit-leaderboard-empty">{demo ? 'Vista previa sin actividad real.' : 'No hay jugadores para este filtro.'}</p>}</div>
       <footer className="admin-wheel-pagination"><span>{counts.format(overview?.total ?? 0)} jugadores</span><button type="button" onClick={() => setPage(value => value - 1)} disabled={page === 0 || loading}>Anterior</button><span>Página {page + 1}</span><button type="button" onClick={() => setPage(value => value + 1)} disabled={loading || (page + 1) * 20 >= (overview?.total ?? 0)}>Siguiente</button></footer>
     </>}
   </section>;
