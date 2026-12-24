@@ -30,7 +30,7 @@ Deno.serve(async request => {
       }
       const first = await photo(checking, 'Centinela 777 está verificando el giro simulado.');
       await new Promise(resolve => setTimeout(resolve, 45000));
-      await photo(approved, 'Giro simulado verificado. Ejemplo: carga del lunes 21:00 · giro del martes 09:15 · 12 h 15 min.', first);
+      await photo(approved, 'Giro simulado verificado. Ejemplo: carga del lunes 22:00 · giro del martes 09:15 · 11 h 15 min.', first);
       return json({ delivered: true });
     }
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {

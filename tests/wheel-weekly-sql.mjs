@@ -141,6 +141,15 @@ try {
   await deposit(1, '2026-12-10T17:00:00Z', '2026-12-10T17:02:00Z');
   assert.equal((await gate('2026-12-10T17:02:00Z')).message, null);
   assert.match((await gate(nextSunday)).message, /150.000/);
+  await migrate('126_wheel_recent_deposit.sql');
+  assert.ok((await review(first.id)).goal_at);
+  assert.equal((await review(second.id)).load_at, null);
+  assert.match((await gate('2026-12-10T14:59:59Z')).next_spin_at.toISOString(), /15:00:00/);
+  assert.match((await gate('2026-12-10T17:01:59Z')).message, /últimas 12 horas/);
+  assert.equal((await gate('2026-12-11T05:00:00Z')).message, null);
+  assert.match((await gate('2026-12-11T05:00:01Z')).message, /últimas 12 horas/);
+  assert.ok((await review((await addSpin('2026-12-11T05:00:00Z')).id)).load_at);
+  assert.match((await gate(nextSunday)).message, /150.000/);
   console.log('Reglas semanales, límites de 12 y 24 horas, y RPC de la ruleta verificados.');
 } finally {
   await db.close();

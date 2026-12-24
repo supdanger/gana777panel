@@ -96,7 +96,7 @@ function ModernWheelCard({ countdown, onClick, progress, comingSoon }: ModernWhe
       <h2 id={titleId}>Reglas de la Ruleta semanal</h2>
       <ul>
         <li><strong>Primer giro.</strong> Juntá 150.000 fichas en cargas aprobadas durante la semana, sin contar los bonos. Al alcanzar la meta se habilita el primer giro.</li>
-        <li><strong>Siguientes giros.</strong> Esperá 24 horas desde el último giro. Si al terminar la espera te falta una carga, hacé una de cualquier monto. Podés girar apenas se apruebe.</li>
+        <li><strong>Siguientes giros.</strong> Esperá 24 horas desde el último giro. Para volver a girar, necesitás una carga hecha en las últimas 12 horas y ya aprobada.</li>
         <li><strong>Reinicio semanal.</strong> Cada domingo a las 00:00, hora de Buenos Aires, el acumulado vuelve a cero y los giros sin usar vencen.</li>
       </ul>
       <form method="dialog"><button type="submit">Entendido</button></form>

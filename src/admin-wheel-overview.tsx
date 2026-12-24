@@ -30,8 +30,8 @@ function spinReason(player: Player) {
   if (player.status === 'progress') return `Faltan ${money(150000 - player.approved)} para alcanzar la meta semanal.`;
   if (!player.last_spin_at) return `Primer giro habilitado al alcanzar la meta el ${date(player.goal_at)}.`;
   const reason = player.qualifying_load_at
-    ? `La carga aprobada del ${date(player.qualifying_load_at)} cuenta para el próximo giro.`
-    : `Se necesita una carga aprobada hecha desde el ${date(player.load_from ?? null)}, 12 horas después de su último giro.`;
+    ? `La carga aprobada del ${date(player.qualifying_load_at)} cuenta si girás dentro de las 12 horas desde esa carga.`
+    : `Se necesita una carga aprobada hecha desde el ${date(player.load_from ?? null)}, dentro de las 12 horas previas al giro.`;
   return player.next_spin_at ? `${reason} La espera entre giros termina el ${date(player.next_spin_at)}.` : reason;
 }
 

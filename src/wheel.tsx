@@ -24,7 +24,7 @@ const wheelVisibilityOptions = [
 const wheelVisibilityHelp: Record<WheelVisibility, string> = {
   off: 'La tarjeta de Ruleta está oculta en el Inicio.',
   coming_soon: 'La tarjeta dice «Próximamente» en el Inicio. Podés preparar los premios con los giros deshabilitados.',
-  active: 'El primer giro se habilita al juntar 150.000 fichas en cargas aprobadas, sin contar bonos. Para volver a girar deben pasar 24 horas. Si al terminar la espera falta una carga, podés girar apenas se apruebe. La meta se reinicia los domingos a las 00:00, hora de Buenos Aires.',
+  active: 'El primer giro se habilita al juntar 150.000 fichas en cargas aprobadas, sin contar bonos. Para volver a girar deben pasar 24 horas. Para volver a girar, necesitás una carga hecha en las últimas 12 horas y ya aprobada. La meta se reinicia los domingos a las 00:00, hora de Buenos Aires.',
 };
 
 const defaultPrizes: WheelPrize[] = [
@@ -43,7 +43,7 @@ const wheelErrors = new Set([
   'La ruleta se habilita al cargar 100.000 fichas en la semana, sin contar bonos. El acumulado se reinicia cada domingo.',
   'La ruleta se habilita al cargar 150.000 fichas en la semana, sin contar bonos. El acumulado se reinicia cada domingo.',
   'Ya giraste. El próximo giro se habilita 24 horas después.',
-  'Completá una carga para girar. Si ya la hiciste, esperá su aprobación.',
+  'Para volver a girar, necesitás una carga hecha en las últimas 12 horas y ya aprobada.',
   'La ruleta no tiene premios activos.',
   'La ruleta necesita al menos un premio.',
   'Cada premio necesita un monto entero.',
