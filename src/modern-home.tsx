@@ -72,7 +72,7 @@ function LockedWheelCard({ approved, goal }: WheelProgress) {
       <strong>Ruleta</strong>
       <small>{fichas.format(approved)} de {fichas.format(goal)} fichas</small>
       <progress value={approved} max={goal} aria-label="Fichas aprobadas esta semana para la Ruleta" />
-      <small>{approved < goal ? `Te faltan ${fichas.format(goal - approved)} fichas` : "Meta alcanzada. Hacé una carga al menos 12 horas después y esperá su aprobación."}</small>
+      <small>{approved < goal ? `Te faltan ${fichas.format(goal - approved)} fichas` : "Meta semanal alcanzada."}</small>
       <small className="wheel-progress-note">Sin bonos · Reinicia el domingo</small>
     </span>
   </div>;
@@ -95,8 +95,8 @@ function ModernWheelCard({ countdown, onClick, progress, comingSoon }: ModernWhe
     <dialog ref={dialog} className="wheel-rules-dialog" aria-labelledby={titleId}>
       <h2 id={titleId}>Reglas de la Ruleta semanal</h2>
       <ul>
-        <li><strong>Primer giro.</strong> Juntá 150.000 fichas en cargas aprobadas durante la semana, sin contar los bonos. Después, hacé una carga de cualquier monto al menos 12 horas más tarde y esperá su aprobación.</li>
-        <li><strong>Siguientes giros.</strong> Esperá 24 horas desde el último giro. También necesitás una carga de cualquier monto que hayas hecho al menos 12 horas después de ese giro y que ya esté aprobada.</li>
+        <li><strong>Primer giro.</strong> Juntá 150.000 fichas en cargas aprobadas durante la semana, sin contar los bonos. Al alcanzar la meta se habilita el primer giro.</li>
+        <li><strong>Siguientes giros.</strong> Esperá 24 horas desde el último giro. Si al terminar la espera te falta una carga, hacé una de cualquier monto. Podés girar apenas se apruebe.</li>
         <li><strong>Reinicio semanal.</strong> Cada domingo a las 00:00, hora de Buenos Aires, el acumulado vuelve a cero y los giros sin usar vencen.</li>
       </ul>
       <form method="dialog"><button type="submit">Entendido</button></form>

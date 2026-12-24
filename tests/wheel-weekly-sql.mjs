@@ -122,6 +122,25 @@ try {
   assert.match((await gate('2026-12-08T07:59:59Z')).message, /12 horas/);
   assert.equal((await gate('2026-12-08T08:00:00Z')).message, null);
   assert.ok((await row("select public.admin_wheel_overview() as result")).result);
+  await db.exec('create role service_role; alter table public.wheel_spins add column in_deposit_queue boolean default true; delete from public.requests');
+  await migrate('125_wheel_midpoint.sql');
+  await deposit(150000, firstSpin, firstSpin);
+  assert.deepEqual(await gate(firstSpin), { message: null, error_code: null, next_spin_at: null });
+  const addSpin = at => row('insert into public.wheel_spins(user_id,created_at,amount) values ($1,$2,500) returning id', [user, at]);
+  const review = async id => (await row('select public.telegram_wheel_review($1) as result', [id])).result;
+  const first = await addSpin(firstSpin);
+  assert.ok((await review(first.id)).goal_at);
+  await deposit(1, '2026-12-08T21:59:59Z', '2026-12-08T22:01:00Z');
+  assert.match((await gate(nextDay)).message, /Completá una carga/);
+  await deposit(1, '2026-12-08T22:00:00Z', '2026-12-09T10:01:00Z');
+  assert.ok((await gate('2026-12-09T09:59:59Z')).next_spin_at);
+  assert.match((await gate(nextDay)).message, /Completá una carga/);
+  assert.equal((await gate('2026-12-09T10:01:00Z')).message, null);
+  const second = await addSpin('2026-12-09T15:00:00Z');
+  assert.ok((await review(second.id)).load_at);
+  await deposit(1, '2026-12-10T17:00:00Z', '2026-12-10T17:02:00Z');
+  assert.equal((await gate('2026-12-10T17:02:00Z')).message, null);
+  assert.match((await gate(nextSunday)).message, /150.000/);
   console.log('Reglas semanales, límites de 12 y 24 horas, y RPC de la ruleta verificados.');
 } finally {
   await db.close();

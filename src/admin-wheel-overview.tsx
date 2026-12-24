@@ -28,9 +28,10 @@ function spinReason(player: Player) {
   if (player.qualifying_load_at === undefined) return 'Detalle pendiente de actualización.';
   if (player.status === 'off') return 'La ruleta está apagada o sin premios.';
   if (player.status === 'progress') return `Faltan ${money(150000 - player.approved)} para alcanzar la meta semanal.`;
+  if (!player.last_spin_at) return `Primer giro habilitado al alcanzar la meta el ${date(player.goal_at)}.`;
   const reason = player.qualifying_load_at
-    ? `La carga aprobada del ${date(player.qualifying_load_at)} cumple ambas esperas de 12 horas.`
-    : `Se necesita una carga aprobada hecha desde el ${date(player.load_from ?? null)}, 12 horas después de ${player.last_spin_at ? 'su último giro' : 'alcanzar la meta'}. Deben pasar otras 12 horas desde esa carga.`;
+    ? `La carga aprobada del ${date(player.qualifying_load_at)} cuenta para el próximo giro.`
+    : `Se necesita una carga aprobada hecha desde el ${date(player.load_from ?? null)}, 12 horas después de su último giro.`;
   return player.next_spin_at ? `${reason} La espera entre giros termina el ${date(player.next_spin_at)}.` : reason;
 }
 

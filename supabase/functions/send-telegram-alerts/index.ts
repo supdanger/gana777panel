@@ -96,14 +96,14 @@ async function prepareAlert(service: ReturnType<typeof serverClient>, alert: Tel
       message = 'Premio ya acreditado en Cargas.';
     } else if (!data || Number(data.amount) !== Number(alert.payload.amount)) {
       message = '⚠️ Dejá el premio pendiente. No se pudo confirmar el giro y su importe.';
-    } else if (alert.event_type === 'wheel_check' || data.load_at) {
+    } else if (alert.event_type === 'wheel_check' || (data.first_spin ? data.goal_at : data.load_at)) {
       const reviewing = alert.event_type === 'wheel_check';
       const format = (at: string) => new Date(at).toLocaleString('es-PY', { timeZone: 'America/Asuncion' });
       const minutes = Math.floor((Date.parse(data.spin_at) - Date.parse(data.load_at)) / 60000);
       message = reviewing ? 'Centinela 777 está verificando el premio. Esperá la confirmación acá.'
         : `✅ Acreditá $${Number(data.amount).toLocaleString('es-PY')} a ${user}.
-Carga válida: ${format(data.load_at)}
-Giro: ${format(data.spin_at)} · Pasaron ${Math.floor(minutes / 60)} h ${minutes % 60} min.
+${data.first_spin ? 'Primer giro · Meta semanal alcanzada: ' + format(data.goal_at) : 'Carga válida: ' + format(data.load_at)}
+Giro: ${format(data.spin_at)}${data.first_spin ? '' : ' · Pasaron ' + Math.floor(minutes / 60) + ' h ' + minutes % 60 + ' min.'}
 Podés proceder sin consultar al supervisor.`;
       file = { bytes: Uint8Array.from(atob(reviewing ? checking : approved), c => c.charCodeAt(0)), mime: 'image/jpeg', field: 'photo', filename: 'centinela-777.jpg' };
     } else {
